@@ -42,6 +42,8 @@ window.googleSignIn = async function () {
     return;
   }
   const back = window.location.origin + '/signup.html' + (new URLSearchParams(window.location.search).get('next') ? '?next=' + encodeURIComponent(appTarget()) : '');
+  // If Supabase returns to the Site URL instead, that page finishes sign-in and continues here
+  try { localStorage.setItem('aurum_auth_next', appTarget()); } catch (e) {}
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
   if (error) alert('Google sign-in isn’t available right now. Please use email.');
 };

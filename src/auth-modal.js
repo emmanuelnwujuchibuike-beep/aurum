@@ -23,6 +23,45 @@
       .catch(function () { return false; }));
   }
 
+  /* ── Finish a sign-in that came back to this page ─────────────────────────────
+     Google (and email links) return with tokens in the address: #access_token=… or ?code=….
+     Supabase sends them to the Site URL (usually the landing page) whenever the requested
+     return address isn't on its Redirect URLs list, so every page completes the sign-in
+     itself: store the session, then continue to where the user was going. */
+  var NEXT_KEY = 'aurum_auth_next';
+  (function finishReturn() {
+    var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+    if (page === 'signup.html') return; // the sign-in page handles its own returns
+    var hash = new URLSearchParams(location.hash.slice(1)), query = new URLSearchParams(location.search);
+    if (hash.get('type') === 'recovery') { location.replace('signup.html' + location.hash); return; } // password reset UI lives there
+    var tokens = !!hash.get('access_token'), code = query.has('code') && !!query.get('code'), failed = hash.get('error') || query.get('error');
+    if (!tokens && !code && !failed) return;
+    var wanted = null; try { wanted = localStorage.getItem(NEXT_KEY); localStorage.removeItem(NEXT_KEY); } catch (e) {}
+    if (!wanted || !/^[a-z0-9_-]+\.html(\?[^#\s]*)?$/i.test(wanted) || /^signup\.html/i.test(wanted)) wanted = 'dashboard.html';
+    var clean = location.pathname + (function () { query.delete('code'); query.delete('error'); query.delete('error_description'); var q = query.toString(); return q ? '?' + q : ''; })();
+    if (failed) { history.replaceState(null, '', clean); return; }
+    // Cover the page while the session is stored, so nothing flashes
+    var cover = document.createElement('div');
+    cover.setAttribute('role', 'status');
+    cover.style.cssText = 'position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:var(--page,#EFE9E0);color:var(--ink,#1C1914);font:600 15px/1.4 Outfit,system-ui,sans-serif';
+    cover.innerHTML = '<img src="image/favicon.svg" width="56" height="56" alt="" style="border-radius:50%">Signing you in…';
+    (document.body || document.documentElement).appendChild(cover);
+    sb().then(function (c) {
+      // createClient reads the tokens / exchanges the code from the URL on load; wait for it
+      return c.auth.getSession().then(function (r) {
+        if (r.data && r.data.session) return true;
+        return new Promise(function (res) {
+          var sub = c.auth.onAuthStateChange(function (ev, s) { if (s) { sub.data.subscription.unsubscribe(); res(true); } });
+          setTimeout(function () { res(false); }, 8000);
+        });
+      });
+    }).then(function (ok) {
+      history.replaceState(null, '', clean);
+      if (ok && signedIn()) location.replace(wanted);
+      else cover.remove();
+    }).catch(function () { history.replaceState(null, '', clean); cover.remove(); });
+  })();
+
   var G = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
   var EYE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 
@@ -119,12 +158,14 @@
   function target() { return next || here(); }
   function done() { location.replace(target()); }
   function busy(on) { var b = $('am-go'); b.disabled = on; b.textContent = on ? 'Please wait…' : (mode === 'signin' ? 'Sign in' : 'Create account'); }
+  function remember() { try { localStorage.setItem(NEXT_KEY, /^signup.html/i.test(target()) ? 'dashboard.html' : target()); } catch (e) {} }
   function backUrl() { return location.origin + '/signup.html?next=' + encodeURIComponent(/^signup\.html/i.test(target()) ? 'dashboard.html' : target().split('?')[0]); }
 
   async function withGoogle() {
     $('am-err').textContent = '';
     // Until Google is enabled in Supabase Auth, say so instead of sending people to an error page
     if (!(await googleOn())) { google = null; $('am-err').textContent = 'Google sign-in is being set up. Please use your email for now.'; return; }
+    remember();
     try {
       var r = await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: backUrl() } });
       if (r.error) throw r.error;
@@ -144,6 +185,7 @@
         if (r.error) throw r.error;
         done(); return;
       }
+      remember();
       var u = await c.auth.signUp({ email: em, password: pw, options: { emailRedirectTo: backUrl() } });
       if (u.error) throw u.error;
       if (u.data && u.data.user) {
