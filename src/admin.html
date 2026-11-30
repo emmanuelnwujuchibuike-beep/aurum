@@ -207,9 +207,9 @@
           <div class="raised pick card2" id="pickList" style="padding:4px 14px"></div>
         </div>
         <div class="stack g8" id="extraBox">
-          <span class="field" style="margin:0">Other email addresses <span class="muted" style="font-weight:400">(optional — up to 20)</span></span>
+          <span class="field" style="margin:0">Other email addresses <span class="muted" style="font-weight:400">(optional — up to 100)</span></span>
           <div class="row g8">
-            <input class="input grow" id="extraInput" type="email" inputmode="email" autocomplete="off" placeholder="Type or paste addresses, then Add" aria-label="Email address to add">
+            <input class="input grow" id="extraInput" type="text" inputmode="email" autocomplete="off" placeholder="Type or paste addresses, then Add" aria-label="Email address to add">
             <button type="button" class="btn-x gold" id="extraAdd" style="flex:none;min-height:52px">Add</button>
           </div>
           <div class="row between" id="extraBar" hidden><span class="small-mono" id="extraCount">0 selected</span><span class="row g8"><button type="button" class="link" id="extraAll" style="min-height:32px">Select all</button><button type="button" class="link" id="extraNone" style="min-height:32px">Clear</button></span></div>
@@ -787,7 +787,7 @@ document.addEventListener('DOMContentLoaded', function () {
   /* ── Email users ─────────────────────────────────────────────────── */
   var mailMode = 'all', picked = {}, mailStage = 'edit';
   /* Other addresses: added one by one (or pasted as a list), shown as ticked rows like the user picker; max 20 */
-  var EXTRA_MAX = 20, extras = []; // [{ email, on }]
+  var EXTRA_MAX = 100, extras = []; // [{ email, on }]
   var EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/;
   function mailExtra() { return extras.filter(function (x) { return x.on; }).map(function (x) { return x.email; }); }
   function renderExtras() {
@@ -816,7 +816,16 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   $('extraAdd').addEventListener('click', addExtras);
   $('extraInput').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addExtras(); } });
-  $('extraInput').addEventListener('paste', function () { setTimeout(function () { if (/[\s,;]/.test($('extraInput').value.trim())) addExtras(); }, 0); });
+  // Pasting a list (one per line from a spreadsheet, or comma separated) adds every address at once.
+  // Read the clipboard here: a single-line input would drop the line breaks and glue addresses together.
+  $('extraInput').addEventListener('paste', function (e) {
+    var t = e.clipboardData && e.clipboardData.getData('text');
+    if (!t || !/[\s,;]/.test(t.trim())) return;
+    e.preventDefault();
+    var i = $('extraInput');
+    i.value = (i.value.trim() ? i.value.trim() + ', ' : '') + t.trim().split(/[\r\n\t]+/).join(', ');
+    addExtras();
+  });
   $('extraList').addEventListener('change', function (e) { var c = e.target.closest('[data-ex]'); if (c) { extras[Number(c.dataset.ex)].on = c.checked; renderExtras(); } });
   $('extraList').addEventListener('click', function (e) { var d = e.target.closest('[data-exdel]'); if (d) { e.preventDefault(); extras.splice(Number(d.dataset.exdel), 1); renderExtras(); } });
   $('extraAll').addEventListener('click', function () { extras.forEach(function (x) { x.on = true; }); renderExtras(); });
