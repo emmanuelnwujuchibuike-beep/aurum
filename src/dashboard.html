@@ -91,10 +91,11 @@
   </section>
 
   <!-- Quick actions -->
-  <section class="full" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px" aria-label="Quick actions">
+  <section class="full" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px" aria-label="Quick actions">
     <a href="deposit.html" class="qa"><span class="k gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Deposit</a>
     <a href="withdraw.html" class="qa"><span class="k raised-sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>Withdraw</a>
     <a href="trade.html" class="qa"><span class="k raised-sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></span>Trade</a>
+    <a href="bots.html" class="qa"><span class="k raised-sm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9.5 17h5"/></svg></span>AI Bot</a>
     <a href="transactions.html" class="qa"><span class="k raised-sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span>History</a>
   </section>
 
@@ -106,6 +107,12 @@
       <div class="inset stack g4" style="border-radius:18px;padding:14px"><span class="row g8 muted" style="font-size:11px;font-weight:500"><span style="width:8px;height:8px;border-radius:2px;background:var(--gold)"></span>Cash · <span id="cashPct">—</span></span><span class="serif" id="cash2" data-money style="font-size:22px">—</span><span class="muted" style="font-size:11px">Available to invest</span></div>
       <div class="inset stack g4" style="border-radius:18px;padding:14px"><span class="row g8 muted" style="font-size:11px;font-weight:500"><span style="width:8px;height:8px;border-radius:2px;background:var(--ink-2)"></span>Invested · <span id="invPct">—</span></span><span class="row g4" style="align-items:baseline;flex-wrap:wrap;min-width:0"><span class="serif" id="inv2" data-money style="font-size:22px">—</span><span class="test-mark" data-test-for="inv2" hidden style="margin-left:0">TEST</span></span><span id="inv2pnl" style="font-size:11px">—</span></div>
     </div>
+  </section>
+
+  <!-- AI trading bots (filled by the script at the end: trading_bots / bot_trades via RLS, prices from app.js) -->
+  <section class="raised stack g14" style="border-radius:24px;padding:18px" aria-labelledby="bots-label" id="botsCard">
+    <div class="row between"><span class="eyebrow" id="bots-label">AI trading bots</span><a class="link" href="bots.html" id="botsLink" style="min-height:32px">Manage →</a></div>
+    <div class="stack g10" id="botsBody" aria-live="polite"><span class="skel" style="width:60%">Loading bots</span></div>
   </section>
 
   <!-- Markets -->
@@ -331,6 +338,60 @@ document.addEventListener('DOMContentLoaded', function () {
       if (r && r[0]) ctxCache.profile.cash = r[0].cash;
       return loadAccount(ctxCache);
     }).catch(fail);
+  });
+});
+</script>
+<script>
+/* Dashboard card for AI trading bots: each bot's status and live result, plus the latest AI trade note. */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  var S = window.AurumSession, A = window.Aurum, f = S.fmt, body = document.getElementById('botsBody');
+  if (!body) return;
+  var BACK = { XAUUSD: 'GOLD', XAGUSD: 'SILVER', USOIL: 'OIL' };
+  var STRAT = { dca: 'Regular buying', trend: 'Trend following', rebalance: 'Rebalancing' };
+  var bots = null, last = null, px = {};
+  var ENT = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  function esc(x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return ENT[c]; }); }
+  function take(rows) { (rows || []).forEach(function (r) { if (r && r.price > 0) px[BACK[r.symbol] || r.symbol] = Number(r.price); }); }
+  // Bot result = realised + (live value − cost) of what it still holds; null until every price is in
+  function result(b) {
+    var cost = 0, val = 0, live = true;
+    Object.keys(b.positions || {}).forEach(function (s) { var p = b.positions[s]; cost += Number(p.cost); if (px[s]) val += p.qty * px[s]; else live = false; });
+    return live ? Number(b.realized_pnl || 0) + val - cost : null;
+  }
+  function render() {
+    if (!bots) return;
+    var link = document.getElementById('botsLink');
+    var running = bots.filter(function (b) { return b.status !== 'stopped'; });
+    if (!running.length) {
+      link.hidden = true;
+      body.innerHTML = '<p class="small muted">Automate a strategy (regular buying, trend following or rebalancing) on your account, within limits you set. AI explains every trade.</p>' +
+        '<a class="btn-sm gold" href="bots.html" style="min-height:46px">Create a bot</a>';
+      return;
+    }
+    link.hidden = false;
+    body.innerHTML = running.slice(0, 3).map(function (b) {
+      var r = result(b), cls = r == null ? '' : r > 0 ? 'pos' : r < 0 ? 'down' : '';
+      return '<a href="bots.html" class="row g12" style="text-decoration:none;color:inherit;min-height:48px">' +
+        '<span class="grow stack" style="gap:2px"><b style="font-size:14px">' + esc(b.name) + '</b><span class="when">' + esc(STRAT[b.strategy]) + ' · ' + esc(b.symbols.join(', ')) + '</span></span>' +
+        '<span class="stack" style="align-items:flex-end;gap:4px"><span class="amt ' + cls + '" data-money>' + (r == null ? '—' : esc(f.signedUsd(r))) + '</span>' +
+        '<span class="tag ' + (b.status === 'active' ? 'up' : 'flat') + '" style="min-width:0;font-size:10px">' + esc(b.status.toUpperCase()) + '</span></span></a>';
+    }).join('') +
+      (last && last.explanation ? '<div class="inset" style="border-radius:14px;padding:12px 14px"><span class="mono" style="font-size:10px;letter-spacing:.12em;color:var(--gold-ink)">✦ LATEST AI NOTE · ' + esc(f.when(last.created_at)) + '</span>' +
+        '<p class="small" style="margin-top:6px;color:var(--ink-2)">' + esc(last.explanation) + '</p></div>' : '');
+    A.applyHidden();
+  }
+  function load(uid) {
+    return Promise.all([
+      S.rest('trading_bots?user_id=eq.' + uid + '&select=id,name,strategy,symbols,status,positions,realized_pnl&order=created_at.desc'),
+      S.rest('bot_trades?user_id=eq.' + uid + '&select=explanation,created_at&explanation=not.is.null&order=created_at.desc&limit=1'),
+    ]).then(function (r) { bots = r[0] || []; last = (r[1] || [])[0] || null; if (A.last) take(A.last); render(); })
+      .catch(function () { document.getElementById('botsCard').hidden = true; });
+  }
+  document.addEventListener('aurum:prices', function (e) { take(e.detail); render(); });
+  S.ready.then(function (c) {
+    load(c.user.id);
+    document.addEventListener('aurum:resume', function () { load(c.user.id); });
   });
 });
 </script>
