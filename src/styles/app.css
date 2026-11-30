@@ -285,6 +285,8 @@ html{overscroll-behavior-x:none}
    Overrides the original neumorphic components. Everything is token-driven. */
 body{background:var(--page) var(--app-bg) no-repeat;background-size:100% 900px}
 .app{background:none;overflow-x:visible}
+/* The full-screen menu also carries .app: it must stay opaque over the page */
+.menu.app{background:var(--page) var(--app-bg) no-repeat;background-size:100% 900px}
 :root{--chip-on:#FFFFFF}
 :root[data-theme="dark"]{--chip-on:rgba(255,255,255,.09)}
 ::selection{background:rgba(212,169,62,.32)}
