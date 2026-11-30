@@ -72,12 +72,13 @@ ${LANGS.map(([code, native, en]) => `      <button type="button" class="raised-s
   </div>
 </div>`;
 
-const DEMO_BAR = `<div class="demo-bar" role="note"><b>DEMO</b><span>Demo platform — balances and payments are not real.</span></div>`;
+
+// Brand mark: the og-image medallion (image/favicon.svg, 2.6 KB, cached after the first page).
+const LOGO = `<img class="logo" src="image/favicon.svg" width="44" height="44" alt="" decoding="async">`;
 const header = (label) => `
-${DEMO_BAR}
 <header class="top">
   <a class="brand" href="index.html">
-    <span class="logo gold" aria-hidden="true">A</span>
+    ${LOGO}
     <span class="stack"><span class="brand-name" translate="no">Aurum Capital</span><span class="brand-sub">${label}</span></span>
   </a>
   ${langBtn(20, 1.8)}
@@ -154,7 +155,6 @@ const appHeader = (spec) => {
     <span class="stack" style="min-width:0"><span class="who-sub"${sub ? "" : " data-greeting"}>${sub || "&nbsp;"}</span><span class="who-title">${title}</span></span>
   </a>`;
   return `
-${DEMO_BAR}
 <header class="top">
   ${left}
   <div class="row g12">
@@ -163,7 +163,7 @@ ${DEMO_BAR}
   </div>
 </header>
 ${back ? '' : langSheet}
-<div class="test-banner" data-test-banner hidden style="margin:0 var(--gut) 10px" role="status"><b>TEST MODE</b><span>Figures marked TEST include admin test values and are not real.</span></div>
+
 `;
 };
 
@@ -182,7 +182,7 @@ const STRIP = [['BTC', 'BTC'], ['ETH', 'ETH'], ['SOL', 'SOL'], ['XRP', 'XRP'], [
 const appMenu = (current) => `
 <div class="menu app" id="menu" hidden role="dialog" aria-label="Menu">
   <div class="top" style="position:static">
-    <span class="row g12"><span class="logo gold" aria-hidden="true">A</span><span class="serif" style="font-size:21px;letter-spacing:.04em">Aurum</span></span>
+    <span class="row g12">${LOGO}<span class="serif" style="font-size:21px;letter-spacing:.04em">Aurum</span></span>
     <button class="iconbtn inset" data-close="menu" aria-label="Close menu">${icon(APP_ICONS.close, 18, 2)}</button>
   </div>
   <div class="menu-body">
