@@ -34,6 +34,13 @@ function goApp() { window.location.replace(appTarget()); }
 
 // Continue with Google: Supabase sends the user to Google and back here (?next= kept)
 window.googleSignIn = async function () {
+  // Until Google is enabled in Supabase Auth, say so instead of sending people to an error page
+  const s = await fetch('https://ttwwthfeordsojmcjwxn.supabase.co/auth/v1/settings', { headers: { apikey: SUPABASE_ANON_KEY } }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  if (!(s.external && s.external.google)) {
+    const li = !document.getElementById('liPanel').classList.contains('hidden');
+    showErr(li ? 'liErr' : 'suErr', li ? 'liErrMsg' : 'suErrMsg', 'Google sign-in is being set up. Please use your email for now.');
+    return;
+  }
   const back = window.location.origin + '/signup.html' + (new URLSearchParams(window.location.search).get('next') ? '?next=' + encodeURIComponent(appTarget()) : '');
   const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
   if (error) alert('Google sign-in isn’t available right now. Please use email.');
@@ -66,12 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     showPanel('verifyPanel');
     hideTabRow();
   }
-  // "Continue with Google" appears once Google is enabled in Supabase Auth
-  fetch('https://ttwwthfeordsojmcjwxn.supabase.co/auth/v1/settings', { headers: { apikey: SUPABASE_ANON_KEY } })
-    .then(r => r.ok ? r.json() : {}).then(s => {
-      const on = !!(s.external && s.external.google);
-      document.querySelectorAll('.g-btn,[data-g-or]').forEach(el => { el.hidden = !on; });
-    }).catch(() => {});
+
 });
 
 function hideTabRow() {

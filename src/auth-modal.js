@@ -56,8 +56,8 @@
         '<button type="button" class="am-x" data-am-close aria-label="Close">×</button>' +
         '<div class="am-brand"><img src="image/favicon.svg" width="48" height="48" alt=""><b id="am-title">Welcome to Aurum Capital</b><span id="am-sub">Sign in or create your account</span></div>' +
         '<div id="am-main" class="stack g14">' +
-          '<button type="button" class="am-g" id="am-google" hidden>' + G + 'Continue with Google</button>' +
-          '<div class="am-or" id="am-or" hidden>or continue with email</div>' +
+          '<button type="button" class="am-g" id="am-google">' + G + 'Continue with Google</button>' +
+          '<div class="am-or" id="am-or">or continue with email</div>' +
           '<div class="am-tabs inset" role="group" aria-label="Account"><button type="button" data-am-tab="signup">Create account</button><button type="button" data-am-tab="signin">Sign in</button></div>' +
           '<form id="am-form" novalidate>' +
             '<label class="field">Email<input class="input" id="am-em" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com"></label>' +
@@ -105,7 +105,7 @@
   }
   function open(m, nxt) {
     build(); sb();
-    googleOn().then(function (on) { $('am-google').hidden = !on; $('am-or').hidden = !on; });
+    googleOn();
     next = nxt || null; lastFocus = document.activeElement;
     $('authM').hidden = false; document.documentElement.classList.add('menu-open');
     show(m);
@@ -122,6 +122,9 @@
   function backUrl() { return location.origin + '/signup.html?next=' + encodeURIComponent(/^signup\.html/i.test(target()) ? 'dashboard.html' : target().split('?')[0]); }
 
   async function withGoogle() {
+    $('am-err').textContent = '';
+    // Until Google is enabled in Supabase Auth, say so instead of sending people to an error page
+    if (!(await googleOn())) { google = null; $('am-err').textContent = 'Google sign-in is being set up. Please use your email for now.'; return; }
     try {
       var r = await (await sb()).auth.signInWithOAuth({ provider: 'google', options: { redirectTo: backUrl() } });
       if (r.error) throw r.error;
