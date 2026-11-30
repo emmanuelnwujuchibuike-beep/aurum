@@ -4,7 +4,7 @@
 // Not callable by customers.
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { Bot, PauseBot, decide, execute, explain, prices, saveBot, settings, svc, syncPositions } from "../_shared/bot.ts";
+import { Bot, PauseBot, WaitForFunds, decide, execute, explain, prices, saveBot, settings, svc, syncPositions } from "../_shared/bot.ts";
 
 const SECRET = Deno.env.get("BOT_CRON_SECRET") ?? "";
 
@@ -33,6 +33,7 @@ serve(async (req) => {
 
   for (const bot of bots) {
     const made: Record<string, unknown>[] = [];
+    const before = { ...bot.state }; // timers before this run, restored if a buy has to wait for funds
     try {
       await syncPositions(bot);
       const d = await decide(bot, px, s.trading.min_trade);
@@ -59,7 +60,11 @@ serve(async (req) => {
       }
       await saveBot(bot, { last_error: null });
     } catch (e) {
-      if (e instanceof PauseBot) await saveBot(bot, { status: "paused", status_reason: e.message, last_error: null });
+      if (e instanceof WaitForFunds) {
+        // Stay active and retry on the next run: keep the schedule (a missed weekly buy is not skipped)
+        bot.state = before;
+        await saveBot(bot, { last_error: e.message });
+      } else if (e instanceof PauseBot) await saveBot(bot, { status: "paused", status_reason: e.message, last_error: null });
       else await saveBot(bot, { last_error: (e as Error).message.slice(0, 300) });
     }
 

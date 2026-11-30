@@ -60,3 +60,10 @@ Deno.test("ema and template notes", () => {
   assertEquals(ema([1, 1, 1], 3), [1, 1, 1]);
   assert(templateNote({ side: "sell", symbol: "BTC", reason: { rule: "stop_loss", change_pct: -12, limit_pct: -10 } }).includes("stop-loss"));
 });
+
+Deno.test("minimum bot budget (admin setting) is enforced", () => {
+  const cfg = { strategy: "dca", symbols: ["BTC"], budget: 50, max_trade: 20, params: { amount: 20, every: "week" } };
+  let threw = ""; try { cleanConfig(cfg, 10, 100); } catch (e) { threw = (e as Error).message; }
+  assert(threw.includes("$100"), threw);
+  assertEquals(cleanConfig({ ...cfg, budget: 100 }, 10, 100).budget, 100);
+});

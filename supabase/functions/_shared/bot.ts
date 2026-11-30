@@ -30,7 +30,7 @@ export interface Bot {
 }
 export interface Order { side: "buy" | "sell"; symbol: string; usd?: number; qty?: number; reason: Record<string, unknown> }
 interface Trading { spot_fee: number; min_trade: number }
-export interface BotSettings { enabled: boolean; max_bots_per_user: number; explain_trades: boolean }
+export interface BotSettings { enabled: boolean; max_bots_per_user: number; explain_trades: boolean; min_budget: number }
 
 // Assets a bot may trade: liquid markets with a live feed (no property, no CFDs)
 export const BOT_ASSETS: Record<string, { name: string; cls: "crypto" | "stocks" | "commodity" }> = {
@@ -56,7 +56,9 @@ export async function settings() {
   cache = {
     at: Date.now(),
     trading: { spot_fee: Number(m.trading.spot_fee ?? 0.001), min_trade: Number(m.trading.min_trade ?? 10) },
-    bots: { enabled: b.enabled !== false, max_bots_per_user: Number(b.max_bots_per_user ?? 3), explain_trades: b.explain_trades !== false },
+    bots: { enabled: b.enabled !== false, max_bots_per_user: Number(b.max_bots_per_user ?? 3), explain_trades: b.explain_trades !== false,
+      // smallest budget a customer may give a bot (admin-editable; default $100)
+      min_budget: Math.max(Number(m.trading.min_trade ?? 10), Number(b.min_budget ?? 100)) },
   };
   return cache;
 }
@@ -97,14 +99,14 @@ export function ema(values: number[], period: number): number[] {
 }
 
 // ── validation of customer input (shared by create/update) ───────────────────
-export function cleanConfig(body: Record<string, unknown>, minTrade: number) {
+export function cleanConfig(body: Record<string, unknown>, minTrade: number, minBudget = minTrade) {
   const strategy = String(body.strategy) as Strategy;
   if (!["dca", "trend", "rebalance"].includes(strategy)) throw new Error("Choose a strategy");
   const symbols = [...new Set((Array.isArray(body.symbols) ? body.symbols : []).map((s) => String(s).toUpperCase()))];
   if (!symbols.length || symbols.length > 4 || symbols.some((s) => !BOT_ASSETS[s])) throw new Error("Choose 1 to 4 supported assets");
   const n = (v: unknown) => (v === null || v === undefined || v === "" ? null : Number(v));
   const budget = n(body.budget), maxTrade = n(body.max_trade);
-  if (!budget || budget < minTrade) throw new Error(`Budget must be at least $${minTrade}`);
+  if (!budget || budget < minBudget) throw new Error(`The minimum budget for a bot is $${minBudget}`);
   if (!maxTrade || maxTrade < minTrade) throw new Error(`Max per order must be at least $${minTrade}`);
   if (maxTrade > budget) throw new Error("Max per order can't be more than the budget");
   const sl = n(body.stop_loss_pct), tp = n(body.take_profit_pct), dd = n(body.max_drawdown_pct) ?? 25, daily = n(body.daily_trade_limit) ?? 6;
@@ -247,6 +249,10 @@ export async function decide(bot: Bot, px: Record<string, number>, minTrade: num
 
 // ── execution ─────────────────────────────────────────────────────────────────
 export class PauseBot extends Error {}
+/** Not enough cash for a buy. The bot stays active and simply waits: it buys on the first run after
+ *  the customer adds funds, so a bot can be set up with a $0 balance. */
+export class WaitForFunds extends Error {}
+export const WAITING_FOR_FUNDS = "Waiting for funds: add cash to your account and the bot will start buying.";
 
 /** Execute one order through mx_buy / mx_sell and record it. Returns the bot_trades row, or null if skipped. */
 export async function execute(bot: Bot, o: Order, price: number, runKey: string, feeRate: number) {
@@ -261,7 +267,7 @@ export async function execute(bot: Bot, o: Order, price: number, runKey: string,
       p_usd: o.usd, p_price: price, p_fee_rate: feeRate, p_slip_rate: 0, p_lock_days: null, p_lock_label: null,
     });
     if (error) {
-      if (/insufficient balance/i.test(error.message)) throw new PauseBot("Not enough cash in your account for the next order. Add funds or lower the order size, then resume.");
+      if (/insufficient balance/i.test(error.message)) throw new WaitForFunds(WAITING_FOR_FUNDS);
       throw new Error(error.message);
     }
     res = data;

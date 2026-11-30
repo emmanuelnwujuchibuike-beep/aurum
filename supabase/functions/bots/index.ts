@@ -45,7 +45,7 @@ serve(async (req) => {
       if (body.risk_ack !== true) throw new Error("Please read and accept the risk notice first.");
       const { count } = await svc.from("trading_bots").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "stopped");
       if ((count ?? 0) >= s.bots.max_bots_per_user) throw new Error(`You can run up to ${s.bots.max_bots_per_user} bots at a time.`);
-      const cfg = cleanConfig(body, s.trading.min_trade);
+      const cfg = cleanConfig(body, s.trading.min_trade, s.bots.min_budget);
       const { data, error } = await svc.from("trading_bots")
         .insert({ ...cfg, user_id: user.id, risk_ack_at: new Date().toISOString() }).select().single();
       if (error) throw new Error(error.message);
@@ -75,7 +75,7 @@ serve(async (req) => {
       // Strategy and assets are fixed; limits can change. Re-validate the whole config.
       const merged = { ...b, ...Object.fromEntries(Object.entries(body).filter(([k]) =>
         ["budget", "max_trade", "daily_trade_limit", "stop_loss_pct", "take_profit_pct", "max_drawdown_pct"].includes(k))) };
-      const cfg = cleanConfig(merged as unknown as Record<string, unknown>, s.trading.min_trade);
+      const cfg = cleanConfig(merged as unknown as Record<string, unknown>, s.trading.min_trade, s.bots.min_budget);
       const { data, error } = await svc.from("trading_bots").update({
         budget: cfg.budget, max_trade: cfg.max_trade, daily_trade_limit: cfg.daily_trade_limit,
         stop_loss_pct: cfg.stop_loss_pct, take_profit_pct: cfg.take_profit_pct, max_drawdown_pct: cfg.max_drawdown_pct,
