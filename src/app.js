@@ -426,11 +426,21 @@
      Links between pages built on the shared shell swap the page in place: no
      browser reload, header and bottom nav stay, a skeleton shows under the header
      if the next page takes more than 150 ms. Old pages, the admin console (live
-     sockets) and the landing page (signed-in redirect) still load normally.
+     sockets) and sign-in still load normally. Home (index.html) swaps in place too:
+     a device with a saved session goes to the dashboard instead, the same rule as
+     the redirect at the top of index.html on a full load (?home keeps the landing).
      Each page's DOMContentLoaded code runs again on arrival; listeners and timers
      it added are removed when it is left (AurumScope, set up in <head>). */
   var Scope = window.AurumScope;
-  var FULL = /\/(index|admin|signup|invest-classic|dashboard-classic|trade-classic|privacy-policy)\.html$|\/$/;
+  var FULL = /\/(admin|signup|invest-classic|dashboard-classic|trade-classic)\.html$|\/$/;
+  function signedIn() {
+    try { var t = JSON.parse(localStorage.getItem('sb-ttwwthfeordsojmcjwxn-auth-token') || 'null'); return !!(t && t.refresh_token); } catch (e) { return false; }
+  }
+  function homeFor(url) {
+    var u = new URL(url, location.href);
+    if (/\/index\.html$/.test(u.pathname) && !/[?&]home\b/.test(u.search) && signedIn()) u.pathname = u.pathname.replace(/index\.html$/, 'dashboard.html');
+    return u.href;
+  }
   var ONCE = /(^|\/)(app|aurum-session|money-client)\.js(\?|$)/; // shared scripts: loaded once, kept
   // Shared scripts already on this page; one a later page needs (e.g. money-client.js) loads once on arrival
   var loadedOnce = {};
@@ -455,11 +465,11 @@
   // Pre-load the pages one tap away (bottom nav, avatar → profile, menu, quick actions)
   function warmPages() {
     document.querySelectorAll('.nav a[href], a.who[href], .top a[href], .menu a[href], .sheet a[href], a.qa[href]').forEach(function (a) {
-      if (spaTarget(a)) fetchPage(a.href).catch(function () {});
+      if (spaTarget(a)) fetchPage(homeFor(a.href)).catch(function () {});
     });
   }
   // Warm the cache on touch / hover so most taps swap instantly
-  function warm(e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && spaTarget(a)) fetchPage(a.href).catch(function () {}); }
+  function warm(e) { var a = e.target.closest && e.target.closest('a[href]'); if (a && spaTarget(a)) fetchPage(homeFor(a.href)).catch(function () {}); }
   document.addEventListener('touchstart', warm, { passive: true });
   document.addEventListener('mouseover', warm);
 
@@ -524,7 +534,7 @@
     e.preventDefault();
     // close any open menu / sheet first
     document.querySelectorAll('.menu:not([hidden]),.overlay:not([hidden])').forEach(function (o) { o.hidden = true; });
-    go(a.href, true);
+    go(homeFor(a.href), true);
   });
   if (Scope && document.getElementById('app-css')) {
     (window.requestIdleCallback || setTimeout)(warmPages, { timeout: 2000 });
