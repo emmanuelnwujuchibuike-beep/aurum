@@ -1,3 +1,4 @@
+
 -- Site-wide settings editable from the admin dashboard.
 --   test_mode       boolean  — when true, pages use admin pnl_override values and
 --                              mark every affected figure "TEST"; false = real figures only
