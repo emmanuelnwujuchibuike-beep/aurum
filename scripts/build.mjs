@@ -239,6 +239,7 @@ ${APP_NAV.map(([key, href, label, d]) => key === 'fab'
 const tail = `
 <script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":".nav a, .sheet a, .qa, .mi"},"eagerness":"eager"},{"source":"document","where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script src="app.js" defer></script>
+<script src="auth-modal.js" defer></script>
 `;
 
 // Pages not rebuilt yet (no shared shell) get the DEMO badge from one tiny script

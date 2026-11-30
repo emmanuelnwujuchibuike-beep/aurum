@@ -441,7 +441,7 @@
     if (/\/index\.html$/.test(u.pathname) && !/[?&]home\b/.test(u.search) && signedIn()) u.pathname = u.pathname.replace(/index\.html$/, 'dashboard.html');
     return u.href;
   }
-  var ONCE = /(^|\/)(app|aurum-session|money-client)\.js(\?|$)/; // shared scripts: loaded once, kept
+  var ONCE = /(^|\/)(app|aurum-session|money-client|auth-modal)\.js(\?|$)/; // shared scripts: loaded once, kept
   // Shared scripts already on this page; one a later page needs (e.g. money-client.js) loads once on arrival
   var loadedOnce = {};
   document.querySelectorAll('script[src]').forEach(function (s) { var m = s.getAttribute('src').match(ONCE); if (m) loadedOnce[m[2]] = 1; });

@@ -30,6 +30,12 @@
 .mkt{flex:none;width:160px;border-radius:20px;padding:14px;color:inherit;text-decoration:none}
 .act .badge svg{display:block}
 @media (min-width:900px){.wide .app{max-width:1040px}.wide{--gut:40px}.dash{display:grid;grid-template-columns:1.1fr .9fr;gap:26px;align-items:start}.dash>.full{grid-column:1/-1}}
+/* Quick actions: five equal columns; tiles stay square and shrink on narrow phones */
+.qa-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.qa-row .qa{gap:8px;font-size:12px;line-height:1.2;white-space:nowrap;min-width:0;text-align:center}
+.qa-row .qa .k{width:100%;max-width:58px;height:auto;aspect-ratio:1;border-radius:18px}
+@media (max-width:380px){.qa-row{gap:9px}.qa-row .qa{font-size:11px;gap:7px}.qa-row .qa .k{border-radius:15px}.qa-row .qa .k svg{width:22px;height:22px}}
+@media (max-width:340px){.qa-row{gap:7px}.qa-row .qa{font-size:10.5px;letter-spacing:-.01em}.qa-row .qa .k{border-radius:14px}.qa-row .qa .k svg{width:20px;height:20px}}
 </style>
 </head>
 <body class="wide">
@@ -91,12 +97,22 @@
   </section>
 
   <!-- Quick actions -->
-  <section class="full" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px" aria-label="Quick actions">
+  <section class="full qa-row" aria-label="Quick actions">
     <a href="deposit.html" class="qa"><span class="k gold"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></span>Deposit</a>
     <a href="withdraw.html" class="qa"><span class="k raised-sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></span>Withdraw</a>
     <a href="trade.html" class="qa"><span class="k raised-sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16M7 4 3 8M7 4l4 4M17 20V4M17 20l-4-4M17 20l4-4"/></svg></span>Trade</a>
     <a href="bots.html" class="qa"><span class="k raised-sm"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 13h.01M15 13h.01M9.5 17h5"/></svg></span>AI Bot</a>
     <a href="transactions.html" class="qa"><span class="k raised-sm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></span>History</a>
+  </section>
+
+  <!-- Optional display name (only for accounts without one) -->
+  <section class="raised stack g12" id="nameCard" hidden style="border-radius:20px;padding:16px" aria-labelledby="name-t">
+    <div class="stack g4"><b id="name-t" style="font-size:15px">What should we call you?</b><span class="small muted">Optional. You can change it any time in Account.</span></div>
+    <form class="row g10" id="nameForm" novalidate>
+      <input class="input grow" id="nameIn" maxlength="40" autocomplete="name" placeholder="Your name" aria-label="Your name">
+      <button class="btn-sm gold" type="submit" style="width:auto;flex:none;padding:0 18px;min-height:52px">Save</button>
+    </form>
+    <button type="button" class="link" id="nameSkip" style="align-self:flex-start;min-height:32px">Not now</button>
   </section>
 
   <!-- Allocation -->
@@ -198,6 +214,7 @@
 <!--@tail-->
 <script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":".nav a, .sheet a, .qa, .mi"},"eagerness":"eager"},{"source":"document","where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script src="app.js" defer></script>
+<script src="auth-modal.js" defer></script>
 <!--/@tail-->
 <script src="aurum-session.js" defer></script>
 <script>
@@ -392,6 +409,36 @@ document.addEventListener('DOMContentLoaded', function () {
   S.ready.then(function (c) {
     load(c.user.id);
     document.addEventListener('aurum:resume', function () { load(c.user.id); });
+  });
+});
+</script>
+<script>
+/* Optional display name: shown once to accounts without a first name; "Not now" hides it on this device. */
+document.addEventListener('DOMContentLoaded', function () {
+  'use strict';
+  var S = window.AurumSession, card = document.getElementById('nameCard');
+  if (!card || !S) return;
+  S.ready.then(function (c) {
+    var p = c && c.profile, uid = c && c.user && c.user.id;
+    if (!uid || (p && String(p.first_name || '').trim())) return;
+    try { if (localStorage.getItem('aurum_name_skip_' + uid)) return; } catch (e) {}
+    card.hidden = false;
+    document.getElementById('nameSkip').addEventListener('click', function () {
+      try { localStorage.setItem('aurum_name_skip_' + uid, '1'); } catch (e) {} card.hidden = true;
+    });
+    document.getElementById('nameForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = document.getElementById('nameIn').value.trim().replace(/\s+/g, ' ');
+      if (!v) { document.getElementById('nameIn').focus(); return; }
+      var parts = v.split(' '), first = parts.shift(), last = parts.join(' ');
+      var initials = (first[0] + (last ? last[0] : (first[1] || ''))).toUpperCase();
+      S.rest('profiles?id=eq.' + uid, { method: 'PATCH', body: JSON.stringify({ first_name: first, last_name: last || null, avatar_initials: initials }), headers: { Prefer: 'return=minimal' } })
+        .then(function () {
+          card.hidden = true;
+          document.querySelectorAll('[data-avatar]').forEach(function (el) { if (!el.querySelector('img')) el.textContent = initials; });
+          if (S.invalidate) S.invalidate();
+        }).catch(function () { alert('Couldn’t save your name. Please try again.'); });
+    });
   });
 });
 </script>

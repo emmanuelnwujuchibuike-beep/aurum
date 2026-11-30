@@ -12,7 +12,9 @@ const hashParams        = new URLSearchParams(window.location.hash.slice(1));
 const isConfirmOk       = hashParams.get('type') === 'signup'    && !!hashParams.get('access_token');
 const isRecovery        = hashParams.get('type') === 'recovery'  && !!hashParams.get('access_token');
 const isConfirmError    = !!hashParams.get('error');
-const isConfirmRedirect = isConfirmOk || isConfirmError || isRecovery;
+// Back from Google: tokens in the hash (no "type"), or a ?code= to exchange
+const isOAuthReturn     = (!!hashParams.get('access_token') && !hashParams.get('type')) || new URLSearchParams(window.location.search).has('code');
+const isConfirmRedirect = isConfirmOk || isConfirmError || isRecovery || isOAuthReturn;
 
 // Clean the hash from the address bar without a page reload
 if (isConfirmRedirect) history.replaceState(null, '', window.location.pathname + window.location.search);
@@ -29,6 +31,13 @@ function appTarget() {
   return /^[a-z0-9][a-z0-9_-]*\.html(\?[^#\s]*)?$/i.test(next) && !/^signup\.html/i.test(next) ? next : 'dashboard.html';
 }
 function goApp() { window.location.replace(appTarget()); }
+
+// Continue with Google: Supabase sends the user to Google and back here (?next= kept)
+window.googleSignIn = async function () {
+  const back = window.location.origin + '/signup.html' + (new URLSearchParams(window.location.search).get('next') ? '?next=' + encodeURIComponent(appTarget()) : '');
+  const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: back } });
+  if (error) alert('Google sign-in isn’t available right now. Please use email.');
+};
 
 // Already signed in? Skip the form — also when iOS restores this page from its
 // back-forward cache. Email links (confirm / reset / error) are left to finish.
@@ -53,10 +62,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (detail) detail.textContent = desc;
     showPanel('linkErrPanel');
     hideTabRow();
-  } else if (isConfirmOk) {
+  } else if (isConfirmOk || isOAuthReturn) {
     showPanel('verifyPanel');
     hideTabRow();
   }
+  // "Continue with Google" appears once Google is enabled in Supabase Auth
+  fetch('https://ttwwthfeordsojmcjwxn.supabase.co/auth/v1/settings', { headers: { apikey: SUPABASE_ANON_KEY } })
+    .then(r => r.ok ? r.json() : {}).then(s => {
+      const on = !!(s.external && s.external.google);
+      document.querySelectorAll('.g-btn,[data-g-or]').forEach(el => { el.hidden = !on; });
+    }).catch(() => {});
 });
 
 function hideTabRow() {
@@ -67,6 +82,7 @@ function hideTabRow() {
 // Listen for Supabase processing the confirmation token.
 // SIGNED_IN fires once the access_token in the hash is exchanged for a session.
 supabase.auth.onAuthStateChange((event, session) => {
+  if (event === 'SIGNED_IN' && session && isOAuthReturn && !isConfirmOk) { goApp(); return; }
   if (event === 'SIGNED_IN' && session && isConfirmOk) {
     setTimeout(() => {
       showSuccess();
@@ -125,40 +141,18 @@ if (signupForm) {
     e.preventDefault();
     clearErrors();
 
-    const firstName = document.getElementById('first-name-input').value.trim();
-    const lastName  = document.getElementById('last-name-input').value.trim();
-    const email     = document.getElementById('email-input').value.trim();
-    const phone     = document.getElementById('phone-input').value.trim();
-    const password  = document.getElementById('password-input').value;
-    const confirm   = document.getElementById('confirm-password-input').value;
-    const terms     = document.getElementById('suTerms').checked;
+    const email    = document.getElementById('email-input').value.trim();
+    const password = document.getElementById('password-input').value;
 
-    // ── Validation ──────────────────────────────
-    if (!firstName || !lastName) {
-      showErr('suErr', 'suErrMsg', 'Please enter your first and last name.');
-      ['first-name-input','last-name-input'].forEach(id => {
-        if (!document.getElementById(id).value.trim())
-          document.getElementById(id).classList.add('err');
-      });
-      return;
-    }
-    if (!email) {
-      showErr('suErr', 'suErrMsg', 'Please enter your email address.');
+    // ── Validation: email + password only (agreement: "By continuing, you agree…") ──
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showErr('suErr', 'suErrMsg', 'Please enter a valid email address.');
       document.getElementById('email-input').classList.add('err');
       return;
     }
     if (password.length < 8) {
       showErr('suErr', 'suErrMsg', 'Password must be at least 8 characters.');
       document.getElementById('password-input').classList.add('err');
-      return;
-    }
-    if (password !== confirm) {
-      showErr('suErr', 'suErrMsg', 'Passwords do not match.');
-      document.getElementById('confirm-password-input').classList.add('err');
-      return;
-    }
-    if (!terms) {
-      showErr('suErr', 'suErrMsg', 'Please accept the Terms of Service to continue.');
       return;
     }
 
@@ -171,11 +165,6 @@ if (signupForm) {
       password,
       options: {
         emailRedirectTo: redirectTo,
-        data: {
-          first_name: firstName,
-          last_name:  lastName,
-          phone:      phone || null,
-        },
       },
     });
 
@@ -431,8 +420,9 @@ window.togPw = function(id, btn) {
 let termsChecked = false;
 window.togChk = function() {
   termsChecked = !termsChecked;
-  document.getElementById('chkBox').classList.toggle('on', termsChecked);
-  document.getElementById('suTerms').checked = termsChecked;
+  const box = document.getElementById('chkBox'), inp = document.getElementById('suTerms');
+  if (box) box.classList.toggle('on', termsChecked);
+  if (inp) inp.checked = termsChecked;
   const wrap = document.getElementById('chkWrap');
   if (wrap) wrap.setAttribute('aria-checked', String(termsChecked));
 };

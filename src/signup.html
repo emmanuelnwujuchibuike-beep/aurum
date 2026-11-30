@@ -42,7 +42,10 @@
 .chk-box{width:24px;height:24px;flex:none;border-radius:8px;background:var(--well);box-shadow:var(--press-sm);display:flex;align-items:center;justify-content:center}
 .chk-box svg{opacity:0}
 .chk-box.on{background:var(--gold);box-shadow:none}.chk-box.on svg{opacity:1}
-#suTerms{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px}
+.g-btn{min-height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:15px;font-weight:600;width:100%;background:#fff;color:#1f1f1f;border:1px solid rgba(0,0,0,.14);box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.g-btn:active{background:#f2f2f2}
+.or{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--muted)}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.legal{font-size:11.5px;line-height:1.55;color:var(--muted);text-align:center}.legal .terms-link{font-weight:600;color:var(--ink)}
 .terms-link{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .err-box{border-radius:14px;padding:12px 14px;font-size:13px;color:var(--down);background:var(--down-bg)}
 .form-foot{font-size:13px;color:var(--muted);text-align:center}
@@ -103,8 +106,10 @@
 
   <!-- SIGN IN -->
   <section id="liPanel" class="stack g20">
-    <div><h1 class="panel-title">Welcome <em>back</em></h1><p class="panel-sub">Sign in to access your portfolio.</p></div>
+    <div><h1 class="panel-title">Welcome back</h1><p class="panel-sub">Sign in to continue to your account.</p></div>
     <form id="liForm" class="raised card stack g14" onsubmit="doLogin(event)" novalidate>
+      <button type="button" class="g-btn" id="gLi" hidden onclick="window.googleSignIn()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <div class="or" data-g-or hidden>or continue with email</div>
       <label class="field">Email<input id="li-em" type="email" class="input inp" placeholder="you@example.com" autocomplete="email"></label>
       <div class="field">
         <span class="lbl"><label for="li-pw">Password</label><a href="#" class="link" style="min-height:0;font-size:12px" onclick="window.showForgotPanel();return false;">Forgot password?</a></span>
@@ -113,37 +118,27 @@
       <div id="liErr" class="err-box hidden" role="alert"><span id="liErrMsg"></span></div>
       <button type="submit" id="liBtn" class="btn gold" style="text-transform:none;letter-spacing:0"><span id="liBtnLbl">Sign in</span><span id="liSpin" class="hidden spin" aria-hidden="true"></span></button>
     </form>
+    <p class="legal">By continuing, you agree to our <button type="button" class="terms-link" onclick="window.AurumTerms&&window.AurumTerms.open('tos')">Terms of Service</button> and <button type="button" class="terms-link" onclick="window.AurumTerms&&window.AurumTerms.open('privacy')">Privacy Policy</button>, and confirm you understand that investing involves risk.</p>
     <p class="form-foot">No account? <button onclick="showTab('su')">Create one →</button></p>
   </section>
 
   <!-- SIGN UP -->
   <section id="suPanel" class="stack g20 hidden">
-    <div><h1 class="panel-title">Start investing <em>today</em></h1><p class="panel-sub">Create your account in under 2 minutes.</p></div>
+    <div><h1 class="panel-title">Create your account</h1><p class="panel-sub">Just your email and a password. You can add your name later.</p></div>
     <form id="signup-form" class="raised card stack g14" novalidate>
-      <div class="f2">
-        <label class="field">First name<input type="text" id="first-name-input" class="input inp" autocomplete="given-name"></label>
-        <label class="field">Last name<input type="text" id="last-name-input" class="input inp" autocomplete="family-name"></label>
-      </div>
+      <button type="button" class="g-btn" id="gSu" hidden onclick="window.googleSignIn()"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continue with Google</button>
+      <div class="or" data-g-or hidden>or continue with email</div>
       <label class="field">Email<input id="email-input" type="email" class="input inp" placeholder="you@example.com" autocomplete="email"></label>
-      <label class="field"><span class="lbl">Phone <span>optional</span></span><input id="phone-input" type="tel" class="input inp" placeholder="+1 555 000 0000" autocomplete="tel"></label>
       <div class="field">
         <label for="password-input">Password</label>
         <div class="pw"><input id="password-input" type="password" class="input inp" placeholder="At least 8 characters" autocomplete="new-password" oninput="chkStr(this.value)"><button type="button" class="pw-btn" aria-label="Show password" onclick="togPw('password-input',this)"></button></div>
         <div class="str-bars" aria-hidden="true"><div class="str-bar"><div id="sb1" class="str-fill"></div></div><div class="str-bar"><div id="sb2" class="str-fill"></div></div><div class="str-bar"><div id="sb3" class="str-fill"></div></div><div class="str-bar"><div id="sb4" class="str-fill"></div></div></div>
         <p id="strLbl" class="str-lbl"></p>
       </div>
-      <div class="field">
-        <label for="confirm-password-input">Confirm password</label>
-        <div class="pw"><input id="confirm-password-input" type="password" class="input inp" placeholder="Repeat password" autocomplete="new-password"><button type="button" class="pw-btn" aria-label="Show password" onclick="togPw('confirm-password-input',this)"></button></div>
-      </div>
-      <div class="chk-wrap" onclick="togChk()" role="checkbox" aria-checked="false" id="chkWrap" tabindex="0" onkeydown="if(event.key===' '||event.key==='Enter'){event.preventDefault();togChk();}">
-        <span class="chk-box" id="chkBox"><svg width="12" height="10" viewBox="0 0 11 9" fill="none" aria-hidden="true"><path d="M1 4.5L4 7.5L10 1" stroke="#241A05" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <input type="checkbox" id="suTerms" tabindex="-1">
-        <span>I agree to the <button type="button" class="terms-link" onclick="event.stopPropagation();window.AurumTerms&&window.AurumTerms.open('tos')">Terms of Service</button> and <button type="button" class="terms-link" onclick="event.stopPropagation();window.AurumTerms&&window.AurumTerms.open('privacy')">Privacy Policy</button></span>
-      </div>
       <div id="suErr" class="err-box hidden" role="alert"><span id="suErrMsg"></span></div>
-      <button type="submit" id="suBtn" class="btn gold" style="text-transform:none;letter-spacing:0"><span id="suBtnLbl">Create my account</span><span id="suSpin" class="hidden spin" aria-hidden="true"></span></button>
+      <button type="submit" id="suBtn" class="btn gold" style="text-transform:none;letter-spacing:0"><span id="suBtnLbl">Create account</span><span id="suSpin" class="hidden spin" aria-hidden="true"></span></button>
     </form>
+    <p class="legal">By continuing, you agree to our <button type="button" class="terms-link" onclick="window.AurumTerms&&window.AurumTerms.open('tos')">Terms of Service</button> and <button type="button" class="terms-link" onclick="window.AurumTerms&&window.AurumTerms.open('privacy')">Privacy Policy</button>, and confirm you understand that investing involves risk.</p>
     <p class="form-foot">Already have an account? <button onclick="showTab('li')">Sign in →</button></p>
   </section>
 
@@ -228,6 +223,7 @@
 <!--@tail-->
 <script type="speculationrules">{"prefetch":[{"source":"document","where":{"selector_matches":".nav a, .sheet a, .qa, .mi"},"eagerness":"eager"},{"source":"document","where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <script src="app.js" defer></script>
+<script src="auth-modal.js" defer></script>
 <!--/@tail-->
 <script src="terms-widget.js" defer></script>
 <script type="module" src="signup.js"></script>
