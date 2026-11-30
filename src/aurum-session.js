@@ -248,6 +248,8 @@
 
   async function load() {
     var s = await freshSession();
+    // Pages open to everyone (<body class="public">, e.g. bots.html) get { user: null } instead of a redirect
+    if (!s && document.body && document.body.classList.contains('public')) return { user: null, profile: null, settings: {}, testMode: false };
     if (!s) { toSignIn(); return new Promise(function () {}); }
     var uid = s.user && s.user.id;
     var res = await Promise.all([

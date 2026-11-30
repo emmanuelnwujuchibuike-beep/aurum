@@ -3,10 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>AI trading bots — Aurum Capital</title>
-<meta name="robots" content="noindex">
+<title>AI Trading Bot: Automate Your Strategy — Aurum Capital</title>
+<meta name="description" content="Set up an AI trading bot on Aurum Capital: regular buying, trend following or rebalancing, with your own budget, stop-loss and loss limit. AI explains every trade.">
+<link rel="canonical" href="https://www.aurumcapitalinvest.com/bots.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI trading bot — Aurum Capital">
+<meta property="og:description" content="Automate a strategy within limits you set. AI explains every trade in plain English.">
+<meta property="og:url" content="https://www.aurumcapitalinvest.com/bots.html">
+<meta property="og:image" content="https://www.aurumcapitalinvest.com/image/favicon.png">
 <!--@head-->
-<script>/* Signed-in pages: no saved session on this device → straight to sign-in, before anything paints */try{var _p=location.pathname.split('/').pop();if(['dashboard.html','bots.html','invest.html','trade.html','profile.html','portfolio.html','transactions.html','deposit.html','withdraw.html','admin.html'].indexOf(_p)>=0){var _s=JSON.parse(localStorage.getItem('sb-ttwwthfeordsojmcjwxn-auth-token')||'null');if(!_s||!_s.refresh_token)location.replace('signup.html?next='+encodeURIComponent(_p+location.search))}}catch(e){}</script>
+<script>/* Signed-in pages: no saved session on this device → straight to sign-in, before anything paints */try{var _p=location.pathname.split('/').pop();if(['dashboard.html','invest.html','trade.html','profile.html','portfolio.html','transactions.html','deposit.html','withdraw.html','admin.html'].indexOf(_p)>=0){var _s=JSON.parse(localStorage.getItem('sb-ttwwthfeordsojmcjwxn-auth-token')||'null');if(!_s||!_s.refresh_token)location.replace('signup.html?next='+encodeURIComponent(_p+location.search))}}catch(e){}</script>
 <script>try{if(localStorage.getItem('aurum_live')==='1')document.documentElement.setAttribute('data-live','');var t=localStorage.getItem('aurum_theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';document.documentElement.dataset.theme=t}catch(e){}</script>
 <script>/* Page scope for in-app navigation (app.js router): listeners and timers a page adds on document/window inside its DOMContentLoaded handler are recorded so the router can remove them when that page is left; after an in-app navigation, a new page's DOMContentLoaded handler runs straight away. */(function(){var D=document,W=window,P=EventTarget.prototype,add=P.addEventListener,rm=P.removeEventListener,st=W.setTimeout,si=W.setInterval,ct=W.clearTimeout,ci=W.clearInterval;var S=W.AurumScope={on:0,spa:0,l:[],t:[],i:[],run:function(h,e){S.on++;try{h.call(D,e)}finally{S.on--}},drop:function(){S.l.forEach(function(x){rm.call(x[0],x[1],x[2],x[3])});S.t.forEach(function(i){ct(i)});S.i.forEach(function(i){ci(i)});S.l=[];S.t=[];S.i=[]}};P.addEventListener=function(t,f,o){if(this===D&&t==="DOMContentLoaded"&&typeof f==="function"){if(S.spa){Promise.resolve().then(function(){S.run(f)});return}return add.call(this,t,function(e){S.run(f,e)},o)}if(S.on&&(this===D||this===W))S.l.push([this,t,f,o]);return add.call(this,t,f,o)};W.setTimeout=function(){var i=st.apply(W,arguments);if(S.on)S.t.push(i);return i};W.setInterval=function(){var i=si.apply(W,arguments);if(S.on)S.i.push(i);return i}})();</script>
 <link rel="preload" href="fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -61,11 +67,20 @@
 .ack{display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:600;cursor:pointer}
 .ack input{width:20px;height:20px;margin:1px 0 0;accent-color:var(--gold);flex:none}
 .err{font-size:13px;color:var(--down);min-height:1em}
+.how{display:grid;gap:12px}
+.how>div{border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:6px}
+.how b{font-size:15px}.how p{font-size:13px;line-height:1.6;color:var(--muted)}
+.ctl{list-style:none;display:grid;gap:8px;padding:0}
+.ctl li{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;color:var(--ink-2)}
+.ctl li::before{content:"✓";color:var(--up);font-weight:700;flex:none}
+.example{border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.cta2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (min-width:700px){.how{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:700px){.opts{grid-template-columns:repeat(3,minmax(0,1fr))}.kv{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (min-width:900px){.wide .app{max-width:860px}.wide{--gut:40px}}
 </style>
 </head>
-<body class="wide">
+<body class="wide public">
 <div class="app">
 <!--@appheader back:AI trading bots-->
 <header class="top">
@@ -87,7 +102,45 @@
     <p>After every trade, AI writes a short note explaining which of your rules triggered it. <b>The AI explains; it doesn’t predict prices.</b> Bots can lose money, and past results don’t tell you what will happen next.</p>
   </section>
 
-  <div class="row between">
+  <!-- Shown to visitors who aren't signed in -->
+  <div class="stack g20" id="anon" hidden>
+    <section class="stack g12" aria-labelledby="how-t">
+      <h2 class="serif" id="how-t" style="font-size:21px">Three strategies to choose from</h2>
+      <div class="how">
+        <div class="raised"><b>Regular buying (DCA)</b><p>Buys a fixed amount of the assets you pick every day or week, whatever the price, so you build a position over time.</p></div>
+        <div class="raised"><b>Trend following</b><p>Buys when a short moving average is above a long one and sells when it drops below. Can lose in choppy markets.</p></div>
+        <div class="raised"><b>Rebalancing</b><p>Keeps your chosen mix, for example 60% Bitcoin and 40% Ethereum, trimming what grew and topping up what fell.</p></div>
+      </div>
+    </section>
+    <section class="raised card stack g12" aria-labelledby="ctl-t" style="border-radius:20px">
+      <h2 class="serif" id="ctl-t" style="font-size:19px">You stay in control</h2>
+      <ul class="ctl">
+        <li>A budget: the most the bot may ever have invested.</li>
+        <li>A maximum per order and a maximum number of orders per day.</li>
+        <li>An optional stop-loss and take-profit for each asset.</li>
+        <li>A loss limit that pauses the bot automatically.</li>
+        <li>Pause or stop at any time, and choose whether to keep or sell what it bought.</li>
+      </ul>
+    </section>
+    <section class="example raised" aria-labelledby="ex-t">
+      <div class="row between"><b id="ex-t" style="font-size:15px">What a trade looks like</b><span class="st paused">EXAMPLE</span></div>
+      <div class="tr" style="border-top:0;padding-top:0"><div class="tr-h"><b>Bought BTC <span class="muted mono" style="font-weight:500;font-size:11px">0.000845 @ $59,180.00</span></b><span class="amt neg">−$50.05</span></div>
+        <span class="when">Weekly plan · fee $0.05</span>
+        <span class="ai">✦ AI NOTE</span><p>Your weekly plan was due, so the bot bought $50 of Bitcoin at $59,180, adding 0.000845 BTC. A $0.05 trading fee applied.</p></div>
+      <p class="hint">Illustration only, not a real trade or a forecast. Bots can lose money.</p>
+    </section>
+    <section class="raised card stack g12" style="border-radius:22px;text-align:center;align-items:center">
+      <h2 class="serif" style="font-size:21px">Start your first bot</h2>
+      <p class="small muted">Create a free account, add funds when you’re ready, and set up a bot in a few minutes.</p>
+      <div class="cta2" style="width:100%;max-width:420px">
+        <a class="btn gold" href="signup.html?tab=signup&amp;next=bots.html">Create account</a>
+        <a class="btn raised-sm" href="signup.html?next=bots.html">Sign in</a>
+      </div>
+      <a class="link" href="learn-ai-trading.html">Read the guide: how to trade with AI →</a>
+    </section>
+  </div>
+
+  <div class="row between" id="mineHead">
     <h2 class="serif" style="font-size:21px">Your bots</h2>
     <button class="btn-sm gold" id="newBtn" style="width:auto;min-height:44px;padding:0 18px">+ New bot</button>
   </div>
@@ -380,7 +433,15 @@ document.addEventListener('DOMContentLoaded', function () {
   $('newBtn').addEventListener('click', function () { $('form').hidden = false; $('newBtn').hidden = true; renderAssets(); $('form').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('cancel').addEventListener('click', function () { $('form').hidden = true; $('newBtn').hidden = false; });
 
-  S.ready.then(function (c) { uid = c.user.id; return load(); });
+  S.ready.then(function (c) {
+    if (!c.user) {
+      // Not signed in: show how it works; Home and Back go to the landing page, not the dashboard
+      $('anon').hidden = false; $('mineHead').hidden = true; $('bots').hidden = true; $('form').hidden = true;
+      document.querySelectorAll('a[href="dashboard.html"]').forEach(function (a) { a.setAttribute('href', 'index.html'); });
+      return;
+    }
+    uid = c.user.id; return load();
+  });
   document.addEventListener('aurum:resume', function () { if (uid) load(); });
   // New trades and notes appear without a refresh while the page is open
   setInterval(function () { if (uid && document.visibilityState === 'visible') load(); }, 60000);
