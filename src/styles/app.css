@@ -4,45 +4,57 @@
    Edit here, then run `npm run build`. Every colour is a token: no raw colours
    in components, so the dark theme only redefines tokens. */
 
-/* Playfair uses `optional`: it is preloaded, so it is normally ready inside the
-   100ms block window; if not, Georgia stays for that view (no swap, CLS 0) and the
-   cached font is used on the next page. Outfit and JetBrains Mono swap as usual. */
+/* Fonts: Outfit (display + text) and JetBrains Mono (every number). Playfair is retired:
+   --serif now points at the sans stack so older markup keeps working. */
 @font-face{font-family:'Outfit';font-style:normal;font-weight:400 600;font-display:swap;src:url(fonts/outfit-latin.woff2) format('woff2')}
-@font-face{font-family:'Playfair Display';font-style:normal;font-weight:500;font-display:optional;src:url(fonts/playfair-500-latin.woff2) format('woff2')}
-@font-face{font-family:'Playfair Display';font-style:italic;font-weight:500;font-display:optional;src:url(fonts/playfair-500i-latin.woff2) format('woff2')}
 @font-face{font-family:'JetBrains Mono';font-style:normal;font-weight:500;font-display:swap;src:url(fonts/jetbrains-mono-500-latin.woff2) format('woff2')}
 
-/* ── Light (default) ── */
+/* ── Light (default): white → milk → brown, gold accent, brown hairlines ── */
 :root{
   color-scheme:light;
-  --page:#E2DDD5;--bg:#ECE8E1;--well:#E7E2DA;--ink:#1E1B16;--ink-2:#3F3A32;--muted:#5B5448;--line:#DDD6C9;
-  --gold:#C29A45;--on-gold:#241A05;--gold-ink:#6E5314;--accent:#8A6820;--grid:rgba(122,92,23,.05);
-  --up:#22603A;--up-bg:#DAEBDD;--down:#A3261C;--down-bg:#F1DAD5;--new:#5C450F;--new-bg:#F1E4C3;--sold:#4F4A42;--sold-bg:#DCD7CE;--ok:#2F7A4B;
-  --nav-ink:#6A6357;--placeholder:#7A7264;--scrim:rgba(30,27,22,.35);
-  --vault:#1A1813;--vault-2:#211E18;--vault-3:#2A2620;--vault-text:#F3EEE3;--vault-muted:#B5AC9A;--vault-gold:#D9B565;
-  --lo:#CEC7B9;--hi:#FFFFFF;--lo-btn:#CDBF9F;--gold-lo:#9E7C33;--gold-hi:#D9B565;
-  --raise:7px 7px 16px var(--lo),-7px -7px 16px var(--hi);
-  --raise-sm:4px 4px 10px var(--lo),-4px -4px 10px var(--hi);
-  --raise-xs:3px 3px 8px var(--lo),-3px -3px 8px var(--hi);
-  --press:inset 4px 4px 9px var(--lo),inset -4px -4px 9px var(--hi);
-  --press-sm:inset 3px 3px 7px var(--lo),inset -3px -3px 7px var(--hi);
-  --shadow-btn:6px 6px 14px var(--lo-btn),-6px -6px 14px var(--hi);
-  --shadow-vault:10px 12px 26px var(--lo),-8px -8px 18px var(--hi);
+  --page:#EFE9E0;--bg:#F5F0E8;--well:rgba(255,255,255,.6);--ink:#1C1914;--ink-2:#3B352C;--muted:#625A4C;--line:rgba(110,83,20,.15);
+  --gold:#C29A45;--on-gold:#241A05;--gold-ink:#6E5314;--accent:#8A6820;--grid:transparent;
+  --up:#1E7A47;--up-bg:#DDEEE2;--down:#A3261C;--down-bg:#F3DDD8;--new:#5C450F;--new-bg:#F1E4C3;--sold:#4F4A42;--sold-bg:#E2DDD4;--ok:#2F7A4B;
+  --nav-ink:#5E574B;--placeholder:#7A7264;--scrim:rgba(30,27,22,.35);
+  --vault:#17150F;--vault-2:#211E18;--vault-3:#2A2620;--vault-text:#F3EEE3;--vault-muted:#B5AC9A;--vault-gold:#D9B565;
+  --surface:linear-gradient(180deg,rgba(255,255,255,.85),rgba(255,255,255,.55));
+  --top-bg:rgba(251,249,245,.9);
+  --app-bg:linear-gradient(180deg,#FFFFFF 0,#FAF6F0 280px,#F3ECE2 640px,#EFE9E0 100%);
+  /* shadow tokens keep their old names (pages use them inline) but are now soft, single,
+     downward shadows + a top highlight instead of the embossed double shadow */
+  --lo:rgba(74,52,14,.10);--hi:transparent;--lo-btn:rgba(160,118,30,.35);--gold-lo:#9E7C33;--gold-hi:#D9B565;
+  --raise:inset 0 1px 0 rgba(255,255,255,.9),0 14px 34px -22px rgba(74,52,14,.5);
+  --raise-sm:inset 0 1px 0 rgba(255,255,255,.9),0 8px 20px -14px rgba(74,52,14,.45);
+  --raise-xs:0 4px 12px -8px rgba(74,52,14,.45);
+  --press:inset 0 1px 3px rgba(74,52,14,.12);
+  --press-sm:inset 0 1px 2px rgba(74,52,14,.12);
+  --shadow-btn:inset 0 1px 0 rgba(255,244,210,.6),0 14px 30px -14px rgba(160,118,30,.7);
+  --shadow-vault:0 26px 50px -26px rgba(30,20,5,.6);
   --gut:20px;
-  --serif:'Playfair Display',Georgia,'Times New Roman',serif;
   --sans:'Outfit',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --serif:var(--sans);
   --mono:'JetBrains Mono',ui-monospace,Menlo,Consolas,monospace;
 }
 /* ── Dark: chosen in Profile (aurum_theme=dark), or System with the phone in dark mode.
-   The pre-paint script in <head> always sets data-theme, so one block covers both. ── */
+   Obsidian: near-black, hairlines, glass surfaces. ── */
 :root[data-theme="dark"]{
   color-scheme:dark;
-  --page:#100F0D;--bg:#1C1A16;--well:#181612;--ink:#EEE8DC;--ink-2:#D6CFC1;--muted:#ABA392;--line:#2E2A23;
-  --gold-ink:#D9B565;--accent:#E2C27A;--grid:rgba(217,181,101,.04);
-  --up:#86D5A6;--up-bg:#1D3326;--down:#F29B8E;--down-bg:#3E211C;--new:#E8CD8C;--new-bg:#3A2F17;--sold:#C9C1B2;--sold-bg:#2C2922;--ok:#5FB884;
-  --nav-ink:#B3AB9B;--placeholder:#8F8776;--scrim:rgba(0,0,0,.55);
-  --vault:#0F0E0B;--vault-2:#171511;--vault-3:#211E18;
-  --lo:#100F0C;--hi:#28251F;--lo-btn:#0C0B09;--gold-lo:#7D6127;--gold-hi:#D9B565;
+  --page:#05070A;--bg:#0A0E14;--well:rgba(255,255,255,.04);--ink:#EDF0F4;--ink-2:#C6CCD5;--muted:#8D96A5;--line:rgba(255,255,255,.08);
+  --gold:#D4A93E;--on-gold:#1A1205;--gold-ink:#E3C26A;--accent:#E3C26A;
+  --up:#2BD67B;--up-bg:rgba(43,214,123,.12);--down:#FF6B6B;--down-bg:rgba(255,107,107,.12);--new:#E8CD8C;--new-bg:rgba(232,205,140,.12);--sold:#C9C1B2;--sold-bg:rgba(255,255,255,.06);--ok:#2BD67B;
+  --nav-ink:#AEB6C2;--placeholder:#6B7482;--scrim:rgba(0,0,0,.6);
+  --vault:#0D131B;--vault-2:#121A24;--vault-3:#1A2430;
+  --surface:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
+  --top-bg:rgba(5,7,10,.88);
+  --app-bg:linear-gradient(180deg,#05070A 0,#07101A 320px,#05070A 760px);
+  --lo:rgba(0,0,0,.5);--lo-btn:rgba(0,0,0,.5);--gold-lo:#7D6127;--gold-hi:#D9B565;
+  --raise:inset 0 1px 0 rgba(255,255,255,.05),0 18px 40px -24px rgba(0,0,0,.9);
+  --raise-sm:inset 0 1px 0 rgba(255,255,255,.05),0 10px 24px -16px rgba(0,0,0,.9);
+  --raise-xs:0 4px 12px -8px rgba(0,0,0,.8);
+  --press:inset 0 1px 3px rgba(0,0,0,.4);
+  --press-sm:inset 0 1px 2px rgba(0,0,0,.4);
+  --shadow-btn:inset 0 1px 0 rgba(255,244,210,.55),0 12px 32px -14px rgba(212,169,62,.7);
+  --shadow-vault:inset 0 0 0 1px rgba(255,255,255,.07),0 26px 50px -26px #000;
 }
 
 *,*::before,*::after{box-sizing:border-box}
@@ -268,3 +280,85 @@ html{overscroll-behavior-x:none}
 .langs button span{font-size:11px;font-weight:500;color:var(--muted)}
 .langs button[aria-pressed="true"]{background:var(--vault);color:var(--vault-gold);box-shadow:none}
 .langs button[aria-pressed="true"] span{color:var(--vault-muted)}
+
+/* ══ 2026 look (light: white/milk/brown · dark: obsidian) ══
+   Overrides the original neumorphic components. Everything is token-driven. */
+body{background:var(--page) var(--app-bg) no-repeat;background-size:100% 900px}
+.app{background:none;overflow-x:visible}
+:root{--chip-on:#FFFFFF}
+:root[data-theme="dark"]{--chip-on:rgba(255,255,255,.09)}
+::selection{background:rgba(212,169,62,.32)}
+/* type: one modern sans for display, mono for figures */
+.h1{font:600 38px/1.05 var(--sans);letter-spacing:-.035em}
+.h2{font:600 28px/1.12 var(--sans);letter-spacing:-.03em}
+.h1 em,.h2 em{font-style:normal;color:inherit}
+.serif em,.panel-title em{font-style:normal}
+.serif{font-weight:600;letter-spacing:-.01em}
+.eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.16em;display:inline-flex;align-items:center;gap:10px}
+.eyebrow::before{content:"";width:6px;height:6px;border-radius:1px;background:var(--gold);flex:none}
+.price,.chg,.tag{font-family:var(--mono)}
+.price{font-weight:500}
+.chg,.tag{font-weight:500;font-size:11.5px;border-radius:6px}
+/* surfaces: glass card + hairline, wells are flat */
+.raised{background:var(--surface);border:1px solid var(--line);box-shadow:var(--raise)}
+.raised-sm{background:var(--surface);border:1px solid var(--line);box-shadow:var(--raise-sm)}
+.inset{background:var(--well);border:1px solid var(--line);box-shadow:none}
+.card,.list{border-radius:18px}
+.tile{border-radius:16px}
+.raised:is(a,button):active,.raised-sm:is(a,button):active,.tile:active{background:var(--well);box-shadow:none;filter:brightness(.97)}
+.gold{background:linear-gradient(180deg,#EBCF7C,#C99F3C);color:var(--on-gold);box-shadow:var(--shadow-btn)}
+.gold:is(a,button):active,.nav .fab:active{box-shadow:none;filter:brightness(.94)}
+.btn{min-height:54px;border-radius:14px;letter-spacing:.01em;text-transform:none}
+.btn-sm{border-radius:12px}
+/* header + nav: frosted-looking bars (solid alpha, no backdrop blur = no GPU cost) */
+.top{background:var(--top-bg);box-shadow:0 0 0 100vmax var(--top-bg);clip-path:inset(0 -100vmax)}
+.brand-name{font:600 19px/1.2 var(--sans);letter-spacing:.01em}
+.brand-sub{font-family:var(--mono);font-size:10px;letter-spacing:.16em}
+.nav.raised,.nav{background:var(--top-bg);border:1px solid var(--line);box-shadow:0 18px 40px -16px rgba(40,28,8,.45)}
+.nav [aria-current="page"]{color:var(--gold-ink)}
+.nav [aria-current="page"] .ico,.nav a:active .ico{background:rgba(194,154,69,.16);box-shadow:none}
+.badge{font-family:var(--sans);font-weight:600}
+summary .plus{background:none;border:1px solid var(--line);box-shadow:none}
+summary:active .plus{background:var(--well);box-shadow:none}
+.seg.on,.chip.on,.seg[aria-pressed="true"],.chip[aria-pressed="true"]{background:var(--chip-on);box-shadow:var(--raise-xs)}
+.input{border:1px solid var(--line);box-shadow:var(--press-sm);border-radius:14px}
+.input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(194,154,69,.18)}
+.sw{border:1px solid var(--line)}
+.sw span{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sheet{border-top:1px solid var(--line)}
+.risk{border-radius:14px}
+:root[data-theme="dark"] .nav{box-shadow:0 18px 40px -12px rgba(0,0,0,.85)}
+
+/* Desktop (wide pages): the bottom tab bar becomes a slim top bar inside the header row */
+@media (min-width:900px){
+  .wide .nav{top:calc(13px + env(safe-area-inset-top));bottom:auto;width:auto;height:48px;border-radius:14px;gap:2px;padding:0 5px;justify-content:center}
+  .wide .nav a,.wide .nav .tab{flex-direction:row;width:auto;min-height:38px;padding:0 12px;gap:7px;font-size:13px;border-radius:10px}
+  .wide .nav .ico{width:auto;height:auto;background:none!important}
+  .wide .nav .ico svg{width:18px;height:18px}
+  .wide .nav [aria-current="page"]{background:rgba(194,154,69,.16)}
+  .wide .nav .fab{width:38px;height:38px;min-height:38px;margin:0 4px;padding:0;border-radius:10px}
+  .wide .nav .fab svg{width:20px;height:20px}
+  .wide main,.wide main.app-main{padding-bottom:64px}
+  /* header spans a fixed 1180px row whatever the page column is, so the bar never covers the brand */
+  .wide .top{margin-inline:calc((100% - min(100vw, 1180px)) / 2);padding-inline:48px}
+  .wide .h1{font-size:54px}
+  .wide .h2{font-size:36px}
+}
+@media (min-width:900px) and (max-width:1099px){
+  .wide .nav a,.wide .nav .tab{font-size:0;gap:0;padding:0 11px}
+}
+
+/* Live price tick: app.js adds .tick-up / .tick-down when a price changes */
+@keyframes tickUp{from{color:var(--up);background-color:var(--up-bg)}}
+@keyframes tickDown{from{color:var(--down);background-color:var(--down-bg)}}
+.tick-up{animation:tickUp 1.2s ease-out;border-radius:4px}
+.tick-down{animation:tickDown 1.2s ease-out;border-radius:4px}
+
+/* Sections ease in as they scroll into view: CSS only (scroll-driven animation, runs off the
+   main thread); browsers without support simply show the content. */
+@supports (animation-timeline:view()){
+  @media (prefers-reduced-motion:no-preference){
+    @keyframes rise{from{opacity:0;transform:translate3d(0,24px,0)}}
+    main>section.cv,main>.cv>section,.reveal{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%}
+  }
+}

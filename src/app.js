@@ -308,7 +308,16 @@
     rows.forEach(function (r) {
       if (!r || !(r.price > 0)) return;
       var s = r.symbol;
-      set('data-price', s, usd(r.price));
+      // Tick flash: a figure that moved since the last refresh glows green/red for a moment
+      document.querySelectorAll('[data-price="' + s + '"]').forEach(function (el) {
+        var prev = parseFloat(el.getAttribute('data-v'));
+        el.textContent = usd(r.price);
+        el.setAttribute('data-v', r.price);
+        if (!(prev > 0) || prev === r.price) return;
+        el.classList.remove('tick-up', 'tick-down');
+        void el.offsetWidth; // restart the animation
+        el.classList.add(r.price > prev ? 'tick-up' : 'tick-down');
+      });
       if (r.marketCap) set('data-cap', s, big(r.marketCap));
       if (r.high24h) set('data-high', s, usd(r.high24h));
       if (r.low24h) set('data-low', s, usd(r.low24h));
